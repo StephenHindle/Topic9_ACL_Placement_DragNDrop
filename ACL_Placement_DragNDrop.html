@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag and Drop Activity</title>
+    <style>
+        :root {
+            --primary-blue: #1976d2;
+            --light-blue-bg: #d0e3f5;
+            --grey-bg: #e0e0e0;
+            --grey-border: #ccc;
+            --text-color: #202124;
+            --success-bg: #d4edda;
+            --success-border: #c3e6cb;
+            --error-bg: #f8d7da;
+            --error-border: #f5c6cb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-color);
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            background-color: #ffffff;
+            width: 100%;
+        }
+
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 500;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .activity-layout {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .text-content {
+            flex: 1;
+            line-height: 2.2;
+            font-size: 1.1rem;
+        }
+
+        .dropzone {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 120px;
+            height: 34px;
+            background-color: var(--light-blue-bg);
+            border-radius: 6px;
+            vertical-align: middle;
+            margin: 0 5px;
+            box-sizing: border-box;
+            transition: background-color 0.2s ease;
+        }
+
+        .options-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 130px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            min-height: 200px;
+        }
+
+        .draggable {
+            background-color: var(--grey-bg);
+            border: 1px solid var(--grey-border);
+            border-radius: 4px;
+            padding: 4px 10px;
+            text-align: center;
+            cursor: grab;
+            user-select: none;
+            touch-action: none; /* Critical for mobile dragging */
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            font-size: 1.05rem;
+            line-height: 1.5;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .draggable.dragging {
+            opacity: 0.9;
+            cursor: grabbing;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: scale(1.05);
+            z-index: 1000;
+        }
+
+        .actions {
+            margin-top: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .submit-btn {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            background-color: #1565c0;
+        }
+
+        .submit-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .feedback-message {
+            font-weight: 500;
+            font-size: 1rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feedback-message.show {
+            opacity: 1;
+        }
+
+        .feedback-message.success { color: #155724; }
+        .feedback-message.error { color: #721c24; }
+
+        /* Responsive Design */
+        @media (max-width: 600px) {
+            .activity-layout {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .options-panel {
+                flex-direction: row;
+                flex-wrap: wrap;
+                width: 100%;
+                min-height: auto;
+                justify-content: center;
+            }
+            .draggable {
+                width: auto;
+                min-width: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h2>Drag the words into the correct boxes</h2>
+    
+    <div class="activity-layout">
+        <div class="text-content">
+            Rules controlling traffic flow leaving the LAN should be applied to the 
+            <span class="dropzone" data-answer="Eth0"></span> interface in an 
+            <span class="dropzone" data-answer="Inbound"></span> direction. Rules controlling traffic flow from the Internet should be applied to Interface 
+            <span class="dropzone" data-answer="Eth1"></span>. 
+            <span class="dropzone" data-answer="Outbound"></span> is not used in this scenario.
+        </div>
+
+        <div class="options-panel" id="optionsPool">
+            <div class="draggable">Outbound</div>
+            <div class="draggable">Eth0</div>
+            <div class="draggable">Eth1</div>
+            <div class="draggable">Inbound</div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="submit-btn" id="submitBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            Submit
+        </button>
+        <div class="feedback-message" id="feedbackMessage"></div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const draggables = document.querySelectorAll('.draggable');
+        const submitBtn = document.getElementById('submitBtn');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const optionsPool = document.getElementById('optionsPool');
+        
+        let activeEl = null;
+        let startX = 0, startY = 0;
+        let initLeft = 0, initTop = 0;
+        let originalParent = null;
+        let originalNextSibling = null;
+
+        // Custom Pointer Events for Universal Drag & Drop (Touch + Mouse)
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.classList.contains('draggable')) {
+                activeEl = e.target;
+                originalParent = activeEl.parentNode;
+                originalNextSibling = activeEl.nextSibling;
+                
+                const rect = activeEl.getBoundingClientRect();
+                startX = e.clientX;
+                startY = e.clientY;
+                initLeft = rect.left;
+                initTop = rect.top;
+
+                // Set styles for free floating
+                activeEl.style.width = rect.width + 'px';
+                activeEl.style.height = rect.height + 'px';
+                activeEl.style.position = 'fixed';
+                activeEl.style.left = initLeft + 'px';
+                activeEl.style.top = initTop + 'px';
+                activeEl.style.margin = '0';
+                activeEl.style.pointerEvents = 'none'; // allows elementFromPoint to see underneath
+                
+                activeEl.classList.add('dragging');
+                
+                // Clear any previous feedback colors
+                activeEl.style.backgroundColor = '';
+                activeEl.style.borderColor = '';
+                if(originalParent.classList.contains('dropzone')) {
+                    originalParent.style.backgroundColor = '';
+                }
+                
+                e.preventDefault(); 
+            }
+        });
+
+        document.addEventListener('pointermove', (e) => {
+            if (!activeEl) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            activeEl.style.left = (initLeft + dx) + 'px';
+            activeEl.style.top = (initTop + dy) + 'px';
+            e.preventDefault();
+        });
+
+        document.addEventListener('pointerup', (e) => {
+            if (!activeEl) return;
+            
+            activeEl.classList.remove('dragging');
+
+            // Find drop target BEFORE re-enabling pointer events.
+            // This is crucial so elementFromPoint looks "through" the dragged item to the dropzone underneath.
+            let dropTarget = document.elementFromPoint(e.clientX, e.clientY);
+            let dropzone = dropTarget ? dropTarget.closest('.dropzone, .options-panel') : null;
+
+            // Now it is safe to re-enable pointer events
+            activeEl.style.pointerEvents = 'auto';
+
+            // Reset positioning styles
+            activeEl.style.position = '';
+            activeEl.style.left = '';
+            activeEl.style.top = '';
+            activeEl.style.width = '100%';
+            activeEl.style.height = '';
+            activeEl.style.margin = '';
+
+            if (dropzone) {
+                if (dropzone.classList.contains('dropzone')) {
+                    // If dropping into a dropzone that already has an item, swap them
+                    if (dropzone.children.length > 0 && dropzone.children[0] !== activeEl) {
+                        let existingItem = dropzone.children[0];
+                        optionsPool.appendChild(existingItem);
+                    }
+                    dropzone.appendChild(activeEl);
+                } else if (dropzone.classList.contains('options-panel')) {
+                    // Dropped back into the pool
+                    dropzone.appendChild(activeEl);
+                }
+            } else {
+                // Invalid drop, return to original position
+                if (originalNextSibling) {
+                    originalParent.insertBefore(activeEl, originalNextSibling);
+                } else {
+                    originalParent.appendChild(activeEl);
+                }
+            }
+            
+            // Reset feedback messaging state
+            feedbackMessage.classList.remove('show');
+            activeEl = null;
+        });
+
+        // Validation Logic
+        submitBtn.addEventListener('click', () => {
+            const dropzones = document.querySelectorAll('.dropzone');
+            let allCorrect = true;
+            let answeredCount = 0;
+
+            // Reset visual states
+            document.querySelectorAll('.draggable').forEach(el => {
+                el.style.backgroundColor = '';
+                el.style.borderColor = '';
+            });
+            dropzones.forEach(zone => {
+                zone.style.backgroundColor = '';
+            });
+
+            dropzones.forEach(zone => {
+                const correctAnswer = zone.getAttribute('data-answer');
+                const droppedItem = zone.querySelector('.draggable');
+
+                if (droppedItem) {
+                    answeredCount++;
+                    const userAnswer = droppedItem.textContent.trim();
+                    
+                    if (userAnswer === correctAnswer) {
+                        zone.style.backgroundColor = 'var(--success-bg)';
+                        droppedItem.style.backgroundColor = 'var(--success-bg)';
+                        droppedItem.style.borderColor = 'var(--success-border)';
+                    } else {
+                        zone.style.backgroundColor = 'var(--error-bg)';
+                        droppedItem.style.backgroundColor = 'var(--error-bg)';
+                        droppedItem.style.borderColor = 'var(--error-border)';
+                        allCorrect = false;
+                    }
+                } else {
+                    allCorrect = false;
+                }
+            });
+
+            // Provide Feedback
+            if (answeredCount < dropzones.length) {
+                feedbackMessage.textContent = "Please fill in all the blanks before submitting.";
+                feedbackMessage.className = "feedback-message error show";
+            } else if (allCorrect) {
+                feedbackMessage.textContent = "Correct! Well done.";
+                feedbackMessage.className = "feedback-message success show";
+            } else {
+                feedbackMessage.textContent = "Some answers are incorrect. Please try again.";
+                feedbackMessage.className = "feedback-message error show";
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
